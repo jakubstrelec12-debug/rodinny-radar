@@ -11,7 +11,11 @@ async function get(url:string){
  if(!r.ok)throw Error('Source HTTP '+r.status); return (await r.text()).slice(0,2000000);
 }
 Deno.serve(async req=>{
- if(req.method!=='POST'||req.headers.get('Authorization')!=='Bearer '+key)return new Response('Unauthorized',{status:401});
+ if(req.method!=='POST')return new Response('Method not allowed',{status:405});
+ const token=req.headers.get('x-radar-secret')||'';
+ if(!/^[a-f0-9]{64}$/.test(token))return new Response('Unauthorized',{status:401});
+ const auth=await fetch(base+'/rest/v1/rpc/radar_check_collector_secret',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({candidate:token})});
+ if(!auth.ok||await auth.json()!==true)return new Response('Unauthorized',{status:401});
  try{
  const sources=await db('radar_sources?enabled=eq.true&select=id,url');
  const report=[];

@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "Rodinný radar",
+    "slug": "rodinny-radar",
+    "version": "0.2.0",
+    "orientation": "portrait",
+    "ios": {
+      "bundleIdentifier": "cz.rodinnyradar.app"
+    },
+    "android": {
+      "package": "cz.rodinnyradar.app"
+    }
+  }
+}

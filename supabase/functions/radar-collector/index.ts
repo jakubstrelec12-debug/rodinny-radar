@@ -24,7 +24,7 @@ Deno.serve(async req=>{
  try{
  const robots=await get('https://www.ddmjh.cz/robots.txt');
  // Conservative: do not crawl if rules contain any disallow or crawl delay until manually reviewed.
- if(/^\s*(disallow|crawl-delay)\s*:\s*\S/im.test(robots))throw Error('Robots rules require review');
+ if(/^\s*(disallow|crawl-delay)\s*:\s*\S/im.test(robots)) { report.push({source:source.url,error:'Robots rules require review',rules:robots.slice(0,4000)}); continue; }
  const html=await get(source.url);
  const links=[...new Set([...html.matchAll(/href=["']((?:https:\/\/www\.ddmjh\.cz)?\/(?:akce|program-akci)\/\d+-[a-z0-9-]+)["']/gi)].map(m=>new URL(m[1],source.url).href))].slice(0,25);
  let inserted=0;

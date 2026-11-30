@@ -2,10 +2,13 @@
   "expo": {
     "name": "Rodinný radar",
     "slug": "rodinny-radar",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "orientation": "portrait",
     "ios": {
-      "bundleIdentifier": "cz.rodinnyradar.app"
+      "bundleIdentifier": "cz.rodinnyradar.app",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Rodinný radar používá polohu k hledání výletů ve vašem okolí."
+      }
     },
     "android": {
       "package": "cz.rodinnyradar.app"

@@ -24,7 +24,7 @@ Deno.serve(async req=>{
  try{
  const robots=await get('https://www.ddmjh.cz/robots.txt');
  // Conservative: do not crawl if rules contain any disallow or crawl delay until manually reviewed.
- if(/^\s*(disallow|crawl-delay)\s*:\s*\S/im.test(robots)) { report.push({source:source.url,error:'Robots rules require review',rules:robots.slice(0,4000)}); continue; }
+ const groups=robots.split(/\r?\n\s*\r?\n/); const applicable=groups.filter(g=>!/^\s*user-agent:/im.test(g)||/^\s*user-agent:\s*(\*|RodinnyRadar)\s*$/im.test(g)); if(applicable.some(g=>/^\s*disallow\s*:\s*\S/im.test(g)))throw Error('Applicable robots restrictions require review'); const delay=Math.max(1,...applicable.flatMap(g=>[...g.matchAll(/^\s*crawl-delay\s*:\s*(\d+(?:\.\d+)?)/gim)].map(m=>Number(m[1])))); if(delay>5)throw Error('Crawl delay requires review'); await new Promise(r=>setTimeout(r,delay*1000));
  const html=await get(source.url);
  const links=[...new Set([...html.matchAll(/href=["']((?:https:\/\/www\.ddmjh\.cz)?\/(?:akce|program-akci)\/\d+-[a-z0-9-]+)["']/gi)].map(m=>new URL(m[1],source.url).href))].slice(0,25);
  let inserted=0;
@@ -33,7 +33,7 @@ Deno.serve(async req=>{
  const existing=await db('radar_events?or=(source_url.eq.'+encodeURIComponent(url)+',source_url.eq.'+encodeURIComponent(canonical)+',source_url.eq.'+encodeURIComponent(url.replace('/akce/','/program-akci/'))+')&select=id&limit=1');
  if(existing.length)continue;
  try{
- const detail=await get(url);
+ await new Promise(r=>setTimeout(r,delay*1000)); const detail=await get(url);
  const title=clean(detail.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]||'');
  const plain=clean(detail);
  const date=plain.match(/\b(\d{1,2})\.(\d{1,2})\.(20\d{2})\s+(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})/);

@@ -11,7 +11,7 @@ async function get(url:string){
  if(!r.ok)throw Error('Source HTTP '+r.status); return (await r.text()).slice(0,2000000);
 }
 Deno.serve(async req=>{
- if(req.method!=='POST'||req.headers.get('x-radar-secret')!==Deno.env.get('RADAR_CRON_SECRET'))return new Response('Unauthorized',{status:401});
+ if(req.method!=='POST'||req.headers.get('Authorization')!=='Bearer '+key)return new Response('Unauthorized',{status:401});
  try{
  const sources=await db('radar_sources?enabled=eq.true&select=id,url');
  const report=[];

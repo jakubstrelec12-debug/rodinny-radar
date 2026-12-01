@@ -7,11 +7,11 @@
     "start": "expo start",
     "ios": "expo start --ios",
     "android": "expo start --android",
-    "setup": "expo install expo-location react-native-maps react-native-safe-area-context"
+    "setup": "expo install expo-location react-native-maps react-native-safe-area-context && expo install --fix"
   },
   "dependencies": {
-    "expo": "56.0.0",
-    "react": "19.2.3",
-    "react-native": "0.85.0"
+    "expo": "^58.0.0",
+    "react": "19.3.0",
+    "react-native": "0.88.1"
   }
 }

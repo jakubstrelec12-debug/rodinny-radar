@@ -12,6 +12,12 @@
     },
     "android": {
       "package": "cz.rodinnyradar.app"
+    },
+    "owner": "strelda12s-team",
+    "extra": {
+      "eas": {
+        "projectId": "ffadb841-b3a7-4503-8fd4-e89aed823282"
+      }
     }
   }
 }

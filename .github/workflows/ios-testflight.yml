@@ -1,0 +1,46 @@
+name: Rodinný radar — iOS TestFlight
+on:
+  workflow_dispatch:
+    inputs:
+      submit_to_testflight:
+        description: "Upload finished build to TestFlight (requires Apple credentials configured in EAS)"
+        type: boolean
+        default: false
+jobs:
+  ios:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Verify Expo token
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::EXPO_TOKEN secret is missing. Create a personal access token at expo.dev and save it as a GitHub Actions repository secret."
+            exit 1
+          fi
+      - name: Install dependencies
+        run: npm ci
+      - name: Set up EAS
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Check linked EAS project
+        run: |
+          node -e "const a=require('./app.json').expo; if(!a.extra?.eas?.projectId){console.error('Missing expo.extra.eas.projectId. Link the existing Expo project with eas init before building.');process.exit(1)}"
+      - name: Build iOS production app
+        run: eas build --platform ios --profile production --non-interactive --wait
+      - name: Submit to TestFlight
+        if: ${{ inputs.submit_to_testflight }}
+        run: eas submit --platform ios --profile production --latest --non-interactive

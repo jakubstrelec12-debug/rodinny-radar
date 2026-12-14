@@ -7,7 +7,8 @@
     "ios": {
       "bundleIdentifier": "cz.rodinnyradar.app",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "Rodinný radar používá polohu k hledání výletů ve vašem okolí."
+        "NSLocationWhenInUseUsageDescription": "Rodinný radar používá polohu k hledání výletů ve vašem okolí.",
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {

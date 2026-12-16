@@ -11,6 +11,9 @@ npm run check:ios
 ```
 Poslední příkaz ověřuje iOS JavaScript bundle, nevytváří podepsanou aplikaci.
 
+## Rychlý místní test na iPhonu
+V aktualizovaném checkoutu spusťte `npm ci` a `npx expo start --go --lan` ze složky `mobile/`. Připojte počítač a iPhone ke stejné Wi-Fi a naskenujte QR kód iPhonem. Tento test používá Expo Go, nikoli TestFlight, a nepotřebuje podpis Apple. Zkontrolujte úvod s tipem, přechod do detailu a zpět, pět záložek, věk dětí, GPS (povolenou i zamítnutou) a uložení po restartu.
+
 ## První sestavení pro TestFlight
 Z připraveného checkoutu v `mobile/` se přihlaste v EAS a spusťte interaktivní build se správným týmem Expo a Apple:
 ```sh

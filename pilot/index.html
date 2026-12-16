@@ -3,31 +3,58 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f1e7"><meta name="robots" content="noindex"><title>Rodinný radar · Pilot</title>
-<link rel="stylesheet" href="./pilot.css?v=05">
+<link rel="stylesheet" href="./pilot.css?v=06">
 </head>
 <body><main>
 <header class="mast">
  <a class="brand" href="./?v=05" aria-label="Rodinný radar, úvod"><span class="brand-mark" aria-hidden="true">⌖</span><strong>rodinný<span>radar.</span></strong></a>
  <button id="saved" class="bookmark" aria-pressed="false" aria-label="Uložené akce">♡</button>
 </header>
-<section class="intro">
+<div id="homeView"><section class="intro">
  <p class="eyebrow"><span aria-hidden="true"></span> Jindřichův Hradec a okolí</p>
  <h1>Kam s dětmi<span>?</span></h1>
  <p>Dobré tipy blízko domova. Stačí si vybrat.</p>
 </section>
 <section id="featured" class="feature" aria-label="Tip redakce" hidden></section>
+</div>
+<section id="directory" aria-label="Přehled akcí">
 <div class="section-head"><div><p class="eyebrow">MÍSTNÍ KALENDÁŘ</p><h2>Za rohem se děje</h2></div><button id="showFilters" aria-controls="filters" aria-expanded="false">Filtry <span aria-hidden="true">≡</span></button></div>
 <div class="tabs" id="periods" aria-label="Termín"><button data-days="all" aria-pressed="true">Nadcházející</button><button data-days="today" aria-pressed="false">Dnes</button><button data-days="weekend" aria-pressed="false">Víkend</button><button data-days="7" aria-pressed="false">7 dní</button></div>
 <section class="panel" id="filters" aria-label="Nastavení výběru" hidden>
 <div class="bar"><label>Kategorie <select id="category"><option value="">Všechny</option></select></label><label><input id="free" type="checkbox"> Jen zdarma</label></div>
-<details><summary>Věk dětí a poloha</summary>
-<div class="bar"><label>Věk dítěte <input id="age1" type="number" min="0" max="18" inputmode="numeric" placeholder="let"></label><label>Věk dítěte <input id="age2" type="number" min="0" max="18" inputmode="numeric" placeholder="let"></label></div>
-<div class="bar"><label>Okruh <select id="radius"><option>10</option><option selected>30</option><option>50</option></select> km</label><button id="gps" class="main">Použít moji polohu</button><button id="manual">Jindřichův Hradec</button></div>
-<p class="muted" id="geo" aria-live="polite">Vybráno ručně: Jindřichův Hradec.</p>
-<p class="muted">Věk a uložené akce zůstávají v tomto prohlížeči. Neznámý věk ani cenu nedoplňujeme odhadem.</p>
-</details>
+<div class="bar"><button id="profileShortcut" class="main">Nastavit rodinu a polohu →</button></div>
 </section>
 <p id="status" role="status">Načítám místní akce…</p>
 <section class="list" id="list" aria-label="Akce"></section>
-<footer class="muted"><button id="reload">Obnovit akce</button><p class="controls">Tahle verze je pro Safari, ne pro Expo Go. Termíny ověřujte u pořadatele.</p></footer>
-</main><script type="module" src="./app.js?v=05"></script></body></html>
+</section>
+<section id="mapView" hidden>
+ <div class="intro subpage"><p class="eyebrow">JINDŘICHŮV HRADEC A OKOLÍ</p><h1>Mapa<span>.</span></h1><p>Jen místa, u kterých známe přesnou polohu.</p></div>
+ <div class="panel map-panel"><div id="mapFrame"></div><p id="mapInfo" class="muted"></p><div id="mapMarkers" class="bar"></div></div>
+</section>
+<section id="profileView" hidden>
+ <div class="intro subpage"><p class="eyebrow">Nastavení</p><h1>Moje rodina<span>.</span></h1><p>Uprav si doporučení podle věku a místa.</p></div>
+ <div class="panel profile-panel">
+  <h2>Profily dětí</h2><p class="muted">Přezdívky a věk zůstanou jen v tomto prohlížeči.</p>
+  <div id="profiles"></div><button id="addProfile" class="main">＋ Přidat dítě</button>
+  <form id="profileForm" hidden>
+   <div class="bar"><label>Přezdívka <input id="childName" type="text" maxlength="40" required autocomplete="off"></label><label>Věk <input id="childAge" type="number" min="0" max="18" inputmode="numeric" required></label></div>
+   <div class="bar"><button type="submit" class="main">Uložit profil</button><button type="button" id="cancelProfile">Zrušit</button></div>
+  </form>
+  <label class="bar"><input id="allAges" type="checkbox"> Zobrazovat všechny věkové skupiny</label>
+  <p class="muted">Akce bez uvedeného věku filtr nevyřadí.</p>
+ </div>
+ <div class="panel profile-panel">
+  <h2>Lokalita</h2>
+  <div class="bar"><label>Okruh <select id="radius"><option>10</option><option selected>30</option><option>50</option></select> km</label><button id="gps" class="main">Použít moji polohu</button><button id="manual">Jindřichův Hradec</button></div>
+  <p id="geo" class="muted" aria-live="polite">Vybráno ručně: Jindřichův Hradec.</p>
+ </div>
+</section>
+<footer class="muted"><button id="reload">Obnovit akce</button><p class="controls">Webový pilot · Podrobnosti ověřujte u pořadatele.</p></footer>
+<nav class="bottom-nav" id="bottomNav" aria-label="Hlavní navigace">
+ <button data-view="home" aria-current="page"><span aria-hidden="true">⌂</span>Domů</button>
+ <button data-view="discover"><span aria-hidden="true">⌕</span>Objevovat</button>
+ <button data-view="map"><span aria-hidden="true">⌖</span>Mapa</button>
+ <button data-view="saved"><span aria-hidden="true">♡</span>Uložené</button>
+ <button data-view="profile"><span aria-hidden="true">◎</span>Profil</button>
+</nav>
+</main><script type="module" src="./app.js?v=06"></script></body></html>

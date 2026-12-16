@@ -6,10 +6,16 @@ const write=(k,v)=>{try{localStorage.setItem('radar.pilot.'+k,JSON.stringify(v))
 const dk=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Prague',year:'numeric',month:'2-digit',day:'2-digit'});
 const dd=new Intl.DateTimeFormat('cs-CZ',{timeZone:'Europe/Prague',weekday:'short',day:'numeric',month:'numeric'});
 const tt=new Intl.DateTimeFormat('cs-CZ',{timeZone:'Europe/Prague',hour:'2-digit',minute:'2-digit'});
-let focusId=null;
-let events=[], center=PILOT_CENTER, period='all', onlySaved=false, busy=false, error=false, posRequest=0;
+const views=['home','discover','map','saved','profile'];
+let view=views.includes(location.hash.slice(1))?location.hash.slice(1):'home';
+let focusId=null, editIndex=null, mapKey='';
+const migrated=read('ages',[]).map((age,i)=>age===''?null:{name:'Dítě '+(i+1),age:Number(age)}).filter(Boolean);
+let profiles=read('profiles',migrated);
+if(!Array.isArray(profiles))profiles=[];
+let allAges=read('allAges',false);
+let events=[], center=PILOT_CENTER, period='all', busy=false, error=false, posRequest=0;
 const saved=new Set(read('saved',[]));
-[$('age1').value,$('age2').value]=read('ages',['','']);
+$('allAges').checked=allAges;
 $('radius').value=read('radius','30');
 function el(tag,text,cls){
  const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;
@@ -35,7 +41,7 @@ function makeFeature(items){
  const out=$('featured');
  const now=Date.now(), horizon=now+7*86400000;
  const eligible=e=>e.starts_at&&new Date(e.starts_at)>=now&&new Date(e.starts_at)<=horizon;
- const event=(!onlySaved&&period==='all')&&(items.find(e=>e.title==='Za zvířátky do DDM'&&eligible(e))||items.find(e=>e.category==='Kino'&&eligible(e))||items.find(eligible));
+ const event=(view==='home'&&period==='all')&&(items.find(e=>e.title==='Za zvířátky do DDM'&&eligible(e))||items.find(e=>e.category==='Kino'&&eligible(e))||items.find(eligible));
  out.replaceChildren();
  out.hidden=!event;
  if(!event)return;
@@ -51,17 +57,20 @@ function makeFeature(items){
 }
 function draw(){
  const [a,b]=windowDays();
- const children=[$('age1'),$('age2')].filter(n=>n.value!==''&&n.validity.valid).map(n=>({age:Number(n.value)}));
+ const children=profiles;
  const items=events.map(e=>({...e,...eventDistance(center,e)})).filter(e=>{
-  if(onlySaved&&!saved.has(e.id))return false;
+  if(view==='saved')return saved.has(e.id);
+  if(view==='map')return e.km!=null&&e.km<=Number($('radius').value)&&matchesAge(e,children,allAges);
   if($('category').value&&e.category!==$('category').value)return false;
   if($('free').checked&&(e.price_czk==null||Number(e.price_czk)!==0))return false;
-  if(!matchesAge(e,children,false)||e.km==null||e.km>Number($('radius').value))return false;
+  if(!matchesAge(e,children,allAges)||e.km==null||e.km>Number($('radius').value))return false;
   if(!e.starts_at)return period==='all';
   const start=dk.format(new Date(e.starts_at)),end=dk.format(new Date(e.ends_at||e.starts_at));
   return start<=b&&end>=a;
  }).sort((e,f)=>(e.starts_at||'9999').localeCompare(f.starts_at||'9999'));
- $('status').textContent=busy?'Načítám místní akce…':error?'Akce se nepodařilo načíst. Zkus „Obnovit akce“.':items.length?'Výsledky: '+items.length:onlySaved?'Nic uloženého pro tento výběr.':'Pro tento výběr nejsou žádné akce.';
+ $('status').textContent=busy?'Načítám místní akce…':error?'Akce se nepodařilo načíst. Zkus „Obnovit akce“.':items.length?'Výsledky: '+items.length:view==='saved'?'Zatím nic uloženého. Akci uložíš klepnutím na srdíčko.':'Pro tento výběr nejsou žádné akce.';
+ if(view==='map'){drawMap(items);return;}
+ if(view==='profile')return;
  makeFeature(items);
  const cards=items.map(e=>{
   const art=el('article',null,'card'+(focusId===e.id?' focus':''));
@@ -80,7 +89,7 @@ function draw(){
   const save=el('button',saved.has(e.id)?'♥':'♡','save');
   save.setAttribute('aria-label',saved.has(e.id)?'Odebrat z uložených':'Uložit akci');
   save.setAttribute('aria-pressed',String(saved.has(e.id)));
-  save.onclick=()=>{if(saved.has(e.id))saved.delete(e.id);else saved.add(e.id);write('saved',[...saved]);if(onlySaved)draw();else {save.textContent=saved.has(e.id)?'♥':'♡';save.setAttribute('aria-label',saved.has(e.id)?'Odebrat z uložených':'Uložit akci');save.setAttribute('aria-pressed',String(saved.has(e.id)));}};
+  save.onclick=()=>{if(saved.has(e.id))saved.delete(e.id);else saved.add(e.id);write('saved',[...saved]);if(view==='saved')draw();else {save.textContent=saved.has(e.id)?'♥':'♡';save.setAttribute('aria-label',saved.has(e.id)?'Odebrat z uložených':'Uložit akci');save.setAttribute('aria-pressed',String(saved.has(e.id)));}};
   art.append(save);return art;
  });
  $('list').replaceChildren(...cards);
@@ -96,11 +105,80 @@ async function refresh(){
 for(const btn of $('periods').querySelectorAll('button')){
  btn.onclick=()=>{focusId=null;period=btn.dataset.days;for(const b of $('periods').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===btn));draw()};
 }
-for(const id of ['age1','age2','category','free','radius']) $(id).onchange=()=>{
- write('ages',[$('age1').value,$('age2').value]);write('radius',$('radius').value);draw()
-};
+function rememberProfiles(){write('profiles',profiles);write('allAges',allAges);write('radius',$('radius').value);}
+function renderProfiles(){
+ const root=$('profiles');root.replaceChildren();
+ if(!profiles.length)root.append(el('p','Zatím žádný profil.','muted'));
+ profiles.forEach((c,i)=>{
+  const row=el('div',null,'profile-row'), label=el('strong',c.name+' · '+c.age+' let');
+  const edit=el('button','Upravit'),del=el('button','Odebrat');
+  edit.setAttribute('aria-label','Upravit profil '+c.name);del.setAttribute('aria-label','Odebrat profil '+c.name);
+  edit.onclick=()=>beginProfile(i);del.onclick=()=>{profiles=profiles.filter((_,k)=>k!==i);rememberProfiles();$('profileForm').hidden=true;renderProfiles();};
+  row.append(label,edit,del);root.append(row);
+ });
+}
+function beginProfile(i=null){
+ editIndex=i;const p=i==null?null:profiles[i];
+ $('childName').value=p?.name||'';$('childAge').value=p?.age??'';$('profileForm').hidden=false;$('childName').focus();
+}
+function drawMap(items){
+ const markers=items.filter(e=>Number.isFinite(Number(e.latitude))&&Number.isFinite(Number(e.longitude))&&e.latitude!=null&&e.longitude!=null);
+ const signature=markers.map(e=>e.id).join(',');
+ $('mapInfo').textContent=error?'Akce se nepodařilo načíst.':busy?'Načítám místa…':markers.length?'Akce s ověřenou polohou: '+markers.length:'V tomhle okruhu zatím není akce s ověřenou polohou.';
+ if(mapKey===signature&&$('mapFrame').firstChild)return;
+ mapKey=signature;
+ const controls=$('mapMarkers');controls.replaceChildren();
+ // Use only event coordinates or a fixed public city centre; never export the device location.
+ const show=(event=null)=>{
+  const [lat,lon]=event?[Number(event.latitude),Number(event.longitude)]:PILOT_CENTER;
+  const u=new URL('https://www.openstreetmap.org/export/embed.html');
+  u.searchParams.set('bbox',[lon-.014,lat-.009,lon+.014,lat+.009].join(','));
+  u.searchParams.set('layer','mapnik');
+  if(event)u.searchParams.set('marker',lat+','+lon);
+  const frame=el('iframe',null,'map-frame');frame.title='Mapa: '+(event?.title||'Jindřichův Hradec');frame.referrerPolicy='no-referrer';frame.src=u.href;
+  $('mapFrame').replaceChildren(frame);
+  for(const b of controls.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.value===(event?.id||'')));
+ };
+ const overview=el('button','Přehled města','map-marker');overview.value='';overview.onclick=()=>show();controls.append(overview);
+ markers.forEach(e=>{const b=el('button',e.title,'map-marker');b.value=e.id;b.onclick=()=>show(e);controls.append(b);});
+ show(markers[0]);
+}
+function activate(next,scroll=true){
+ view=next;focusId=null;
+ $('homeView').hidden=view!=='home';
+ $('directory').hidden=view==='map'||view==='profile';
+ $('mapView').hidden=view!=='map';$('profileView').hidden=view!=='profile';
+ const head=document.querySelector('.section-head h2');
+ head.textContent=view==='saved'?'Moje uložené':view==='discover'?'Objevovat akce':'Za rohem se děje';
+ $('periods').hidden=view==='saved';$('showFilters').hidden=view==='saved';
+ $('filters').hidden=true;$('showFilters').setAttribute('aria-expanded','false');
+ $('saved').setAttribute('aria-pressed',String(view==='saved'));$('saved').textContent=view==='saved'?'♥':'♡';
+ for(const b of $('bottomNav').querySelectorAll('button')){if(b.dataset.view===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
+ if(view==='profile')renderProfiles();
+ if(view==='map')mapKey='__refresh';
+ draw();if(scroll)window.scrollTo(0,0);
+}
+function changeView(next){
+ if(location.hash!=='#'+next)history.pushState(null,'','#'+next);
+ activate(next);
+}
+window.addEventListener('popstate',()=>activate(views.includes(location.hash.slice(1))?location.hash.slice(1):'home'));
+for(const b of $('bottomNav').querySelectorAll('button'))b.onclick=()=>changeView(b.dataset.view);
+for(const id of ['category','free','radius'])$(id).onchange=()=>{rememberProfiles();draw()};
+$('allAges').onchange=()=>{allAges=$('allAges').checked;rememberProfiles();draw()};
 $('showFilters').onclick=()=>{const p=$('filters');p.hidden=!p.hidden;$('showFilters').setAttribute('aria-expanded',String(!p.hidden));};
-$('saved').onclick=()=>{focusId=null;onlySaved=!onlySaved;$('saved').textContent=onlySaved?'♥':'♡';$('saved').setAttribute('aria-pressed',String(onlySaved));draw()};
+$('saved').onclick=()=>changeView(view==='saved'?'home':'saved');
+$('profileShortcut').onclick=()=>changeView('profile');
+$('addProfile').onclick=()=>beginProfile();
+$('cancelProfile').onclick=()=>{$('profileForm').hidden=true;editIndex=null;};
+$('profileForm').onsubmit=event=>{
+ event.preventDefault();
+ const name=$('childName').value.trim(),raw=$('childAge').value,age=Number(raw);
+ if(!name||raw===''||!Number.isInteger(age)||age<0||age>18)return;
+ const profile={name,age};
+ if(editIndex==null)profiles=[...profiles,profile];else profiles=profiles.map((p,i)=>i===editIndex?profile:p);
+ $('profileForm').hidden=true;editIndex=null;allAges=false;$('allAges').checked=false;rememberProfiles();renderProfiles();
+};
 $('manual').onclick=()=>{posRequest++;center=PILOT_CENTER;$('geo').textContent='Vybráno ručně: Jindřichův Hradec.';draw()};
 $('gps').onclick=()=>{
  if(!navigator.geolocation){$('geo').textContent='Poloha není v tomto prohlížeči dostupná.';return}
@@ -109,4 +187,5 @@ $('gps').onclick=()=>{
  err=>{if(request!==posRequest)return;$('geo').textContent=err.code===1?'Poloha není povolená. Můžeš vybrat Jindřichův Hradec ručně.':'Polohu se nepodařilo zjistit. Zkus ruční výběr.'},{timeout:8000,maximumAge:60000});
 };
 $('reload').onclick=refresh;
+activate(view,false);
 refresh();

@@ -3,16 +3,23 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f1e7"><meta name="robots" content="noindex"><title>Rodinný radar · Pilot</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f6f1e7;color:#21382a;font:16px/1.5 system-ui,sans-serif}main{max-width:760px;margin:auto;padding:1.2rem 1rem 2rem}h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.14}h1{font:700 clamp(2.4rem,8vw,4.2rem)/1 Georgia,serif;letter-spacing:-.045em}h2{font:700 1.65rem Georgia,serif}h3{font-size:1.1rem}.hero{background:#294b39;color:#fff8ec;border-radius:26px;padding:1.45rem;margin-bottom:1rem}.eyebrow{letter-spacing:.13em;text-transform:uppercase;font-size:.73rem;font-weight:800}.hero h1{margin:.5rem 0}.hero p:last-child{color:#e1ecd9}.panel,.card{background:#fffcf6;border:1px solid #e1dac9;border-radius:18px;padding:1rem}.panel{margin:1rem 0}.bar,.details{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;margin-top:.7rem}.bar{margin-bottom:.55rem}button,select,input{font:inherit;color:inherit}button,select,input[type=text],input[type=number]{border:1px solid #c7cdbc;background:#fffdf7;border-radius:10px;padding:.55rem .72rem;min-height:44px}button{cursor:pointer}button[aria-pressed=true],button.main{background:#335940;color:#fff;border-color:#335940}a{color:#245534}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #94522e;outline-offset:2px}.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:.8rem;margin-top:.8rem}.card{display:grid;align-content:start;gap:.55rem}.tag{color:#42664c;font-size:.77rem;letter-spacing:.08em;text-transform:uppercase;font-weight:800}.muted{color:#546155;font-size:.91rem}details{margin-top:.25rem}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:#245534;font-weight:700}details[open] summary{margin-bottom:.4rem}footer{margin-top:1.3rem}label{display:inline-flex;align-items:center;gap:.4rem}input[type=number]{width:5.5rem}.controls{margin-top:1rem}#status{min-height:1.4em}
-</style>
+<link rel="stylesheet" href="./pilot.css?v=05">
 </head>
 <body><main>
-<header class="hero"><p class="eyebrow">Jindřichohradecko · webový pilot</p><h1>Rodinný radar</h1><p>Skutečné akce pro společný čas. Vyberte, kam vyrazíte.</p></header>
-<section class="panel" aria-label="Nastavení výběru">
-<h2>Najít akci</h2>
-<div class="bar" id="periods" aria-label="Termín"><button data-days="all" aria-pressed="true">Vše</button><button data-days="today" aria-pressed="false">Dnes</button><button data-days="weekend" aria-pressed="false">Víkend</button><button data-days="7" aria-pressed="false">7 dní</button></div>
-<div class="bar"><label>Kategorie <select id="category"><option value="">Všechny</option></select></label><label><input id="free" type="checkbox"> Jen zdarma</label><button id="saved" aria-pressed="false">♡ Uložené</button></div>
+<header class="mast">
+ <a class="brand" href="./?v=05" aria-label="Rodinný radar, úvod"><span class="brand-mark" aria-hidden="true">⌖</span><strong>rodinný<span>radar.</span></strong></a>
+ <button id="saved" class="bookmark" aria-pressed="false" aria-label="Uložené akce">♡</button>
+</header>
+<section class="intro">
+ <p class="eyebrow"><span aria-hidden="true"></span> Jindřichův Hradec a okolí</p>
+ <h1>Kam s dětmi<span>?</span></h1>
+ <p>Dobré tipy blízko domova. Stačí si vybrat.</p>
+</section>
+<section id="featured" class="feature" aria-label="Tip redakce" hidden></section>
+<div class="section-head"><div><p class="eyebrow">MÍSTNÍ KALENDÁŘ</p><h2>Za rohem se děje</h2></div><button id="showFilters" aria-controls="filters" aria-expanded="false">Filtry <span aria-hidden="true">≡</span></button></div>
+<div class="tabs" id="periods" aria-label="Termín"><button data-days="all" aria-pressed="true">Nadcházející</button><button data-days="today" aria-pressed="false">Dnes</button><button data-days="weekend" aria-pressed="false">Víkend</button><button data-days="7" aria-pressed="false">7 dní</button></div>
+<section class="panel" id="filters" aria-label="Nastavení výběru" hidden>
+<div class="bar"><label>Kategorie <select id="category"><option value="">Všechny</option></select></label><label><input id="free" type="checkbox"> Jen zdarma</label></div>
 <details><summary>Věk dětí a poloha</summary>
 <div class="bar"><label>Věk dítěte <input id="age1" type="number" min="0" max="18" inputmode="numeric" placeholder="let"></label><label>Věk dítěte <input id="age2" type="number" min="0" max="18" inputmode="numeric" placeholder="let"></label></div>
 <div class="bar"><label>Okruh <select id="radius"><option>10</option><option selected>30</option><option>50</option></select> km</label><button id="gps" class="main">Použít moji polohu</button><button id="manual">Jindřichův Hradec</button></div>
@@ -23,4 +30,4 @@
 <p id="status" role="status">Načítám místní akce…</p>
 <section class="list" id="list" aria-label="Akce"></section>
 <footer class="muted"><button id="reload">Obnovit akce</button><p class="controls">Tahle verze je pro Safari, ne pro Expo Go. Termíny ověřujte u pořadatele.</p></footer>
-</main><script type="module" src="./app.js"></script></body></html>
+</main><script type="module" src="./app.js?v=05"></script></body></html>

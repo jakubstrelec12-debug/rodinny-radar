@@ -12,10 +12,18 @@ npm run check:ios
 Poslední příkaz ověřuje iOS JavaScript bundle, nevytváří podepsanou aplikaci.
 
 ## Rychlý místní test na iPhonu
-V aktualizovaném checkoutu spusťte `npm ci` a `npx expo start --go --lan` ze složky `mobile/`. Připojte počítač a iPhone ke stejné Wi-Fi a naskenujte QR kód iPhonem. Tento test používá Expo Go, nikoli TestFlight, a nepotřebuje podpis Apple. Zkontrolujte úvod s tipem, přechod do detailu a zpět, pět záložek, věk dětí, GPS (povolenou i zamítnutou) a uložení po restartu.
+Na iPhonu otevřete Expo Go a v profilu zkontrolujte přihlášený účet. V aktualizovaném checkoutu ze složky `mobile/` spusťte:
+
+```sh
+npm ci
+npx expo login
+npx expo start --go --lan
+```
+
+V terminálu se přihlaste **stejným účtem Expo jako na iPhonu** ([požadavek Expo Go pro iOS](https://expo.dev/changelog/expo-go-57-login)). Připojte počítač a iPhone ke stejné Wi-Fi a naskenujte nový QR kód iPhonem. Pokud Expo Go hlásí nekompatibilní SDK, zkontrolujte jeho verzi: aplikace cílí na SDK 58. Tento test nepoužívá TestFlight ani podpis Apple. Zkontrolujte úvod s tipem, přechod do detailu a zpět, pět záložek, věk dětí, GPS (povolenou i zamítnutou) a uložení po restartu.
 
 ## První sestavení pro TestFlight
-Z připraveného checkoutu v `mobile/` se přihlaste v EAS a spusťte interaktivní build se správným týmem Expo a Apple:
+Projekt Expo už je propojený (`strelda12s-team/jakub`). Z připraveného checkoutu v `mobile/` se přihlaste v EAS a spusťte interaktivní cloudové sestavení se správným týmem Expo a Apple. Spustit ho lze z macOS, Windows i Linuxu. [Sestavení z GitHubu](https://docs.expo.dev/build/building-from-github/#a-successful-build-from-your-local-machine) má smysl až po prvním úspěšném sestavení přes EAS CLI:
 ```sh
 npx eas-cli@latest login
 npx eas-cli@latest build --platform ios --profile production

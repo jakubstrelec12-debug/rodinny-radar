@@ -24,3 +24,8 @@ Statické JPEG soubory jsou součástí balíčku aplikace a fungují bez stahov
 `event-art.js` přiřazuje téma podle názvu a kategorie. Platný `image_url` z databáze
 má před ilustrací přednost; při chybě načtení obrázku se zobrazí ilustrace.
 Bez odpovídajícího tématu zůstává původní obecná SVG ilustrace.
+
+Verze 0.6 přidává devět dalších původních ilustrací `place-00.jpg` až
+`place-08.jpg`: herna, bazén, hvězdárna, mechanický betlém, zoo, bludiště,
+veteráni, naučná stezka a rodinný zimní výlet. Ani tyto ilustrace nezobrazují
+skutečnou podobu konkrétního místa.

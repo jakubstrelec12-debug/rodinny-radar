@@ -1,5 +1,12 @@
-name: Rodinný radar — iOS TestFlight
+name: Kam s dětmi — iOS TestFlight
+permissions:
+  contents: read
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/ios-testflight.yml'
   workflow_dispatch:
     inputs:
       submit_to_testflight:
@@ -8,7 +15,12 @@ on:
         default: false
 jobs:
   ios:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[testflight]')
     runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency:
+      group: ios-testflight
+      cancel-in-progress: false
     defaults:
       run:
         working-directory: mobile
@@ -30,17 +42,19 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
       - name: Validate JavaScript and bundle iOS
-        run: npm test && npm run check:ios
+        run: npm test && npx expo install --check && npm run check:ios
       - name: Set up EAS
         uses: expo/expo-github-action@v8
         with:
-          eas-version: latest
+          eas-version: 28.5.0
           token: ${{ secrets.EXPO_TOKEN }}
       - name: Check linked EAS project
         run: |
           node -e "const a=require('./app.json').expo; if(!a.extra?.eas?.projectId){console.error('Missing expo.extra.eas.projectId. Link the existing Expo project with eas init before building.');process.exit(1)}"
       - name: Build iOS production app
-        run: eas build --platform ios --profile production --non-interactive --wait
+        run: eas build --platform ios --profile production --non-interactive --wait --json > build-result.json
       - name: Submit to TestFlight
-        if: ${{ inputs.submit_to_testflight }}
-        run: eas submit --platform ios --profile production --latest --non-interactive
+        if: ${{ github.event_name == 'push' || inputs.submit_to_testflight }}
+        run: |
+          BUILD_ID=$(node -e "const r=require('./build-result.json');const b=Array.isArray(r)?r[0]:r;if(!b?.id)process.exit(1);process.stdout.write(b.id)")
+          eas submit --platform ios --profile production --id "$BUILD_ID" --non-interactive

@@ -2,3 +2,8 @@ node_modules/
 .expo/
 dist-ios/
 *.ipa
+supabase/.temp/
+*.p12
+*.p8
+*.mobileprovision
+credentials.json

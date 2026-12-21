@@ -1,0 +1,15 @@
+{
+  "name": "Kam s dětmi",
+  "subtitle": "Akce a výlety ve vašem okolí",
+  "promotional_text": "Najděte nápad na společný čas. Akce s termínem, místa pro výlety a tipy podle věku dětí. Začínáme v Jindřichově Hradci a okolí.",
+  "description": "Kam s dětmi vám pomůže najít nápad na společný čas s rodinou. První nabídka se zaměřuje na Jindřichův Hradec a blízké okolí.\n\nAKCE I VÝLETY\nProhlížejte akce s konkrétním termínem a samostatný seznam míst pro výlety. U míst najdete poznámky k otevírací době a sezóně, pokud je zdroj uvádí.\n\nVÝBĚR PODLE VAŠÍ RODINY\nNastavte věk dětí, lokalitu a vzdálenost. Použijte hledání podle názvu nebo rychlé filtry Dnes, Víkend, Uvnitř, Venku a Zdarma. Akce bez uvedeného věku zůstávají viditelné.\n\nPRAKTICKÉ INFORMACE\nU každého tipu otevřete detail s termínem, místem, cenou a věkovým doporučením, pokud jsou dostupné. Zobrazte původní zdroj, podmínky rezervace nebo navigaci. Neuvedené údaje si aplikace nevymýšlí.\n\nULOŽTE SI OBLÍBENÉ\nZajímavé tipy si uložte na později. Přezdívky a věk dětí i uložené tipy se ukládají do zařízení; vlastní uživatelský účet není potřeba.\n\nPrvní veřejná verze je zdarma, bez reklam a bez předplatného. K načtení aktuální nabídky a map potřebujete internet. Termíny, ceny a provoz se mohou změnit; před cestou je ověřte u pořadatele. Obrázky označené jako ilustrace zobrazují téma, nikoli skutečnou podobu konkrétní akce či místa.",
+  "keywords": "děti,rodina,akce,výlety,Jindřichův Hradec,víkend,herna,zoo,bazén,kultura,okolí",
+  "support_url": "https://jakubstrelec12-debug.github.io/rodinny-radar/support/",
+  "privacy_policy_url": "https://jakubstrelec12-debug.github.io/rodinny-radar/privacy/",
+  "copyright": "2026 Jakub Strelec",
+  "primary_category": "LIFESTYLE",
+  "secondary_category": "TRAVEL",
+  "price": "FREE",
+  "initial_market": "Czech Republic",
+  "release_type": "AFTER_APPROVAL"
+}

@@ -1,13 +1,13 @@
 {
   "expo": {
-    "name": "Rodinný radar",
+    "name": "Kam s dětmi",
     "slug": "jakub",
     "version": "0.5.0",
     "orientation": "portrait",
     "ios": {
       "bundleIdentifier": "cz.rodinnyradar.app",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "Rodinný radar používá polohu k hledání výletů ve vašem okolí.",
+        "NSLocationWhenInUseUsageDescription": "Kam s dětmi používá polohu k hledání akcí a výletů ve vašem okolí.",
         "ITSAppUsesNonExemptEncryption": false
       }
     },

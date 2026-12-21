@@ -1,4 +1,11 @@
-# Rodinný radar
+# Kam s dětmi
+
+Pracovní název aplikace, dříve Rodinný radar. Vzhled používá fialovou a žlutou
+a ikonu usměvavého mapového špendlíku s hvězdou. Identita projektu Expo,
+bundle ID a klíč uložených dat zůstávají stejné, aby navazovaly dosavadní instalace.
+Název není ověřený jako dostupná ochranná známka; podobné názvy používají i jiné
+rodinné portály. Před veřejným uvedením je potřeba dokončit výběr značky.
+
 Mobilní pilot pro Jindřichův Hradec a okolí. Dětské profily a uložené akce zůstávají na zařízení.
 
 ## Ověření čistého sestavení

@@ -10,4 +10,4 @@ function run(command,args){const result=spawnSync(command,args,{cwd,stdio:'inher
 run('npx',['--yes','eas-cli@28.5.0','whoami']);
 run('npm',['test']);
 run('npm',['run','check:ios']);
-run('npx',['--yes','eas-cli@28.5.0','build','--platform','ios','--profile','production','--auto-submit']);
+run('npx',['--yes','eas-cli@28.5.0','build','--platform','ios','--profile','production','--auto-submit','--non-interactive']);

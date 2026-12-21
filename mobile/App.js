@@ -5,6 +5,7 @@ import * as Location from 'expo-location';
 import MapView,{Marker} from 'react-native-maps';
 import {SvgXml} from 'react-native-svg';
 import {artwork} from './artwork';
+import {eventArt,eventArtKey} from './event-art';
 import {pickFeatured} from './featured';
 import {SafeAreaProvider,SafeAreaView as SafeView} from 'react-native-safe-area-context';
 import {loadEvents,eventDistance,matchesAge,PILOT_CENTER} from './data';
@@ -65,7 +66,7 @@ return <SafeView style={s.root}><ScrollView ref={scrollRef} keyboardShouldPersis
  <Text accessibilityRole="header" style={s.display}>Kam s dětmi<Text style={s.brandAccent}>?</Text></Text>
  <Text style={s.muted}>Dobré tipy blízko domova. Stačí si vybrat.</Text>
  {featured?<View style={s.feature}>
- <LocalArtwork event={featured} featured/>
+ <EventVisual key={featured.id} event={featured} featured/>
  <View style={s.featureCopy}><Text style={s.featureLabel}>TIP NA SPOLEČNÝ ČAS</Text>
  <Text style={s.featureTitle}>{featured.title}</Text>
  <Text style={s.featureWhen}>{dateLabel(featured)}{featured.price_czk!=null&&Number(featured.price_czk)===0?' · zdarma':''}</Text>
@@ -86,9 +87,15 @@ function LocalArtwork({event,featured=false}){
   {width>0?<SvgXml width={width} height={height} xml={artwork(event,featured)}/>:null}
  </View>;
 }
-function EventVisual({event}){
+function EventVisual({event,featured=false}){
  const [failed,setFailed]=useState(false);
- if(/^https:\/\//i.test(event.image_url||'')&&!failed)return <Image source={{uri:event.image_url}} style={s.photo} onError={()=>setFailed(true)}/>;
+ useEffect(()=>setFailed(false),[event.id,event.image_url]);
+ if(/^https:\/\//i.test(event.image_url||'')&&!failed)return <Image accessibilityLabel={event.title} source={{uri:event.image_url}} style={featured?s.featurePhoto:s.photo} onError={()=>setFailed(true)}/>;
+ const art=eventArt[eventArtKey(event)];
+ if(art)return <View style={s.eventImage}>
+  <Image accessible accessibilityLabel={'Ilustrace: '+art.label} source={art.source} resizeMode="cover" style={featured?s.featurePhoto:s.photo}/>
+  <View pointerEvents="none" style={s.imageCaption}><Text style={s.imageCaptionText}>Ilustrace</Text></View>
+ </View>;
  return <LocalArtwork event={event}/>;
 }
 const s=StyleSheet.create({localBanner:{backgroundColor:'#e7eee1',borderRadius:20,padding:18,gap:10,borderWidth:1,borderColor:'#d2dec8'},localEyebrow:{fontSize:11,fontWeight:'800',letterSpacing:1.2,color:'#623de6'},localTitle:{fontSize:25,color:'#29412f',fontFamily:'Georgia'},localCopy:{fontSize:14,lineHeight:21,color:'#455a48'},localPill:{paddingVertical:9,paddingHorizontal:14,backgroundColor:'#fffaf2',borderRadius:18},localPillActive:{backgroundColor:'#623de6'},avatar:{width:52,height:52,borderRadius:26,backgroundColor:'#dce4d4',alignItems:'center',justifyContent:'center'},placeholder:{height:118,alignItems:'center',justifyContent:'center',gap:4},art:{fontSize:57,color:'#623de6'},artCaption:{fontSize:11,color:'#3f5143'},heart:{position:'absolute',right:12,top:12,borderRadius:24,width:44,height:44,backgroundColor:'#fffaf2',alignItems:'center',justifyContent:'center'},kicker:{fontSize:11,fontWeight:'700',letterSpacing:.6,color:'#623de6'},meta:{backgroundColor:'#eee8ff',borderRadius:8,padding:7,fontSize:12,color:'#4f554a'},desc:{fontSize:15,lineHeight:22,color:'#333'},detailBox:{padding:16,borderRadius:16,backgroundColor:'#fffaf2',gap:10},hero:{backgroundColor:'#623de6',borderRadius:24,padding:18,gap:8},eyebrow:{fontSize:11,letterSpacing:2,color:'#e6efd9',fontWeight:'700'},heroTitle:{fontSize:32,color:'#fffaf2',fontFamily:'Georgia'},heroCopy:{fontSize:16,color:'#eef3e8'},heroButton:{backgroundColor:'#f6c6a2',alignSelf:'flex-start',paddingHorizontal:15,borderRadius:14},suggestion:{backgroundColor:'#fffaf2',padding:12,borderRadius:12},root:{flex:1,backgroundColor:'#fbf9f6'},body:{padding:20,gap:14},brand:{fontSize:24,fontWeight:'700',color:'#623de6',fontFamily:'Georgia'},h1:{fontSize:30,fontFamily:'Georgia',color:'#2f2f2f'},h2:{fontSize:21,fontFamily:'Georgia',color:'#2f2f2f'},muted:{color:'#686b60',lineHeight:21},link:{color:'#623de6',fontWeight:'700',paddingVertical:8},card:{borderRadius:18,backgroundColor:'#fffaf2',overflow:'hidden',borderWidth:1,borderColor:'#e6dff0'},photo:{width:'100%',height:210},pad:{padding:15,gap:8},button:{backgroundColor:'#623de6',padding:14,borderRadius:12,alignItems:'center'},white:{color:'white',fontWeight:'700'},input:{padding:13,borderWidth:1,borderColor:'#e6dff0',borderRadius:12,backgroundColor:'#fffdf7'},row:{flexDirection:'row',gap:7},chip:{padding:10,borderRadius:12,backgroundColor:'#eee8ff'},active:{backgroundColor:'#b9cbb2'},nav:{flexDirection:'row',justifyContent:'space-around',paddingVertical:15,borderTopWidth:1,borderColor:'#e6dff0'},navText:{textAlign:'center',fontSize:11,color:'#555'} ,
@@ -107,5 +114,6 @@ card:{borderRadius:18,backgroundColor:'#fff',overflow:'hidden',borderWidth:1,bor
 detailBox:{padding:16,borderRadius:16,backgroundColor:'#fff',borderWidth:1,borderColor:'#e6dff0',gap:10},kicker:{fontSize:10,letterSpacing:.7,fontWeight:'800',color:'#5736c6'},
 chip:{minHeight:42,justifyContent:'center',paddingHorizontal:13,borderRadius:22,backgroundColor:'#eee8ff'},chipText:{fontSize:13,fontWeight:'700',color:'#221c2e'},active:{backgroundColor:'#623de6'},activeText:{color:'#fff'},
 nav:{flexDirection:'row',alignItems:'stretch',gap:2,paddingVertical:6,paddingHorizontal:7,borderTopWidth:1,borderColor:'#e6dff0',backgroundColor:'#fffdf9'},navTab:{flex:1,minWidth:0,minHeight:49,borderRadius:11,justifyContent:'center',alignItems:'center',paddingHorizontal:2,paddingBottom:3},navActive:{backgroundColor:'#eee8ff'},
-navGlyph:{fontSize:22,lineHeight:24,color:'#615a70'},navText:{fontSize:10,color:'#615a70',fontWeight:'700',textAlign:'center'},navSelected:{color:'#5736c6',fontWeight:'800'}
+navGlyph:{fontSize:22,lineHeight:24,color:'#615a70'},navText:{fontSize:10,color:'#615a70',fontWeight:'700',textAlign:'center'},navSelected:{color:'#5736c6',fontWeight:'800'},
+eventImage:{overflow:'hidden',backgroundColor:'#eee8ff'},photo:{width:'100%',height:184},featurePhoto:{width:'100%',height:184},imageCaption:{position:'absolute',bottom:8,left:10,backgroundColor:'rgba(25,23,31,.65)',borderRadius:7,paddingHorizontal:7,paddingVertical:3},imageCaptionText:{fontSize:10,fontWeight:'600',color:'#fff'}
 });

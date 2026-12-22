@@ -1,53 +1,77 @@
-// Read-only source monitoring. New discoveries stay in draft until reviewed.
+import {SOURCES,robotRules,allowed} from './core.mjs';
+import {collect} from './runner.mjs';
+
 const base=Deno.env.get('SUPABASE_URL')!;
 const key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+const headers={apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'};
 async function db(path:string,method='GET',body?:unknown){
- const r=await fetch(base+'/rest/v1/'+path,{method,headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=representation'},body:body===undefined?undefined:JSON.stringify(body)});
- if(!r.ok)throw Error('Database HTTP '+r.status); return r.json();
+ const r=await fetch(base+'/rest/v1/'+path,{method,headers:{...headers,Prefer:'return=representation'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(20000)});
+ if(!r.ok)throw Error('Database HTTP '+r.status+': '+(await r.text()).slice(0,200));
+ return r.status===204?null:await r.json();
 }
-function clean(s:string){return s.replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim()}
-async function get(url:string){
- const r=await fetch(url,{headers:{'User-Agent':'RodinnyRadar/0.2 (public event link monitor)'},redirect:'error',signal:AbortSignal.timeout(12000)});
- if(!r.ok)throw Error('Source HTTP '+r.status); return (await r.text()).slice(0,2000000);
+const sleep=(n:number)=>new Promise(resolve=>setTimeout(resolve,n));
+function sourceReader(sourceKey:string) {
+ const source=SOURCES[sourceKey];let rules=null;let last=0;
+ async function request(url:string,robots=false,redirects=0){
+  const u=new URL(url);
+  if(u.protocol!=='https:'||u.hostname!==source.host||u.port||u.username||u.password)throw Error('Source host not allowed');
+  if(!robots&&rules&&!allowed(url,rules.rules))throw Error('Blocked by robots.txt');
+  const pause=Math.max(0,last+(rules?.delay??1.5)*1000-Date.now());if(pause)await sleep(pause);
+  last=Date.now();
+  const requestHeaders={'User-Agent':'KamSDetmiBot/1.0 (+https://jakubstrelec12-debug.github.io/rodinny-radar/support/)','Accept':'text/html,text/plain;q=0.9'};
+  let r=await fetch(url,{headers:requestHeaders,redirect:'manual',signal:AbortSignal.timeout(15000)});
+  if(r.status===429||r.status===503){
+   const retry=r.headers.get('retry-after'),seconds=retry?Number(retry):5;
+   if(!Number.isFinite(seconds)||seconds>20)throw Error('Source rate limited; retry on next scheduled run');
+   await r.body?.cancel();await sleep(Math.max(5,seconds)*1000);last=Date.now();
+   r=await fetch(url,{headers:requestHeaders,redirect:'manual',signal:AbortSignal.timeout(15000)});
+  }
+  if(robots&&r.status===404){await r.body?.cancel();return '';}
+  if([301,302,303,307,308].includes(r.status)){
+   const location=r.headers.get('location');await r.body?.cancel();
+   if(!location||redirects>=3)throw Error('Source redirect limit');
+   const next=new URL(location,url);
+   if(next.protocol!=='https:'||next.hostname!==source.host||next.port||next.username||next.password)throw Error('Redirect outside approved source host');
+   return await request(next.href,robots,redirects+1);
+  }
+  if(!r.ok){await r.body?.cancel();throw Error('Source HTTP '+r.status+' '+u.pathname);}
+  const contentType=r.headers.get('content-type')||'';
+  if(!/text\/(?:html|plain|xml)|application\/xml/.test(contentType))throw Error('Unexpected source content type');
+  const reader=r.body!.getReader();let size=0;const chunks=[];
+  while(true){const {value,done}=await reader.read();if(done)break;size+=value.length;if(size>2000000){await reader.cancel();throw Error('Source response too large');}chunks.push(value);}
+  const data=new Uint8Array(size);let offset=0;for(const c of chunks){data.set(c,offset);offset+=c.length;}
+  return new TextDecoder().decode(data);
+ }
+ return async(url:string)=>{
+  if(!rules){rules=robotRules(await request('https://'+source.host+'/robots.txt',true));if(rules.delay>10)throw Error('Source crawl delay exceeds scheduled run budget');}
+  return await request(url);
+ };
 }
+
+async function health(){
+ const sources=await db('radar_sources?enabled=eq.true&adapter=not.is.null&select=name,adapter,last_attempt_at,last_checked_at,last_status,consecutive_failures');
+ const now=Date.now();
+ const results=sources.map(s=>({source:s.name,adapter:s.adapter,last_success:s.last_checked_at,last_status:s.last_status,
+  healthy:!!s.last_checked_at&&now-Date.parse(s.last_checked_at)<8*3600000&&s.consecutive_failures<3}));
+ const ok=results.length>=4&&results.every(s=>s.healthy);
+ return Response.json({healthy:ok,checked_at:new Date().toISOString(),sources:results},{status:ok?200:503,headers:{'Cache-Control':'no-store'}});
+}
+
 Deno.serve(async req=>{
- if(req.method!=='POST')return new Response('Method not allowed',{status:405});
- const token=req.headers.get('x-radar-secret')||'';
- if(!/^[a-f0-9]{64}$/.test(token))return new Response('Unauthorized',{status:401});
- const auth=await fetch(base+'/rest/v1/rpc/radar_check_collector_secret',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({candidate:token})});
- if(!auth.ok||await auth.json()!==true)return new Response('Unauthorized',{status:401});
  try{
- const sources=await db('radar_sources?enabled=eq.true&select=id,url');
- const report=[];
- for(const source of sources){
- if(source.url!=='https://www.ddmjh.cz/akce')continue;
- try{
- const robots=await get('https://www.ddmjh.cz/robots.txt');
- // Conservative: do not crawl if rules contain any disallow or crawl delay until manually reviewed.
- const groups=robots.split(/\r?\n\s*\r?\n/); const applicable=groups.filter(g=>!/^\s*user-agent:/im.test(g)||/^\s*user-agent:\s*(\*|RodinnyRadar)\s*$/im.test(g)); if(applicable.some(g=>/^\s*disallow\s*:\s*\S/im.test(g)))throw Error('Applicable robots restrictions require review'); const delay=Math.max(1,...applicable.flatMap(g=>[...g.matchAll(/^\s*crawl-delay\s*:\s*(\d+(?:\.\d+)?)/gim)].map(m=>Number(m[1])))); if(delay>5)throw Error('Crawl delay requires review'); await new Promise(r=>setTimeout(r,delay*1000));
- const html=await get(source.url);
- const links=[...new Set([...html.matchAll(/href=["']((?:https:\/\/www\.ddmjh\.cz)?\/(?:akce|program-akci)\/\d+-[a-z0-9-]+)["']/gi)].map(m=>new URL(m[1],source.url).href))].slice(0,25);
- let inserted=0;
- for(const url of links){
- const canonical=url.replace('/program-akci/','/akce/');
- const existing=await db('radar_events?or=(source_url.eq.'+encodeURIComponent(url)+',source_url.eq.'+encodeURIComponent(canonical)+',source_url.eq.'+encodeURIComponent(url.replace('/akce/','/program-akci/'))+')&select=id&limit=1');
- if(existing.length)continue;
- try{
- await new Promise(r=>setTimeout(r,delay*1000)); const detail=await get(url);
- const title=clean(detail.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]||'');
- const plain=clean(detail);
- const date=plain.match(/\b(\d{1,2})\.(\d{1,2})\.(20\d{2})\s+(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})/);
- if(!title||title.length>250||!date||!plain.includes('Růžová 10'))continue;
- const [,day,month,year,h,m,eh,em]=date;
- // Date/time in Czech local timezone; leave dates unset if not independently verified.
- await db('radar_events','POST',{source_id:source.id,source_url:url,title,city:'Jindřichův Hradec',venue:'Růžová 10 (ověřit)',description:'Automaticky nalezený kandidát: '+day+'.'+month+'.'+year+' '+h+':'+m+'–'+eh+':'+em,kind:'event',status:'draft'});
- inserted++;
- }catch(e){console.warn('detail skipped',String(e))}
- }
- await db('radar_sources?id=eq.'+source.id,'PATCH',{last_checked_at:new Date().toISOString()});
- report.push({source:source.url,links:links.length,inserted});
- }catch(e){report.push({source:source.url,error:String(e)})}
- }
- return Response.json({report});
- }catch(e){return Response.json({error:String(e)},{status:500})}
+  if(req.method==='GET'&&new URL(req.url).searchParams.get('health')==='1')return await health();
+  if(req.method!=='POST')return new Response('Method not allowed',{status:405});
+  const token=req.headers.get('x-radar-secret')||'';
+  if(!/^[a-f0-9]{64}$/.test(token))return new Response('Unauthorized',{status:401});
+  if(await db('rpc/radar_check_collector_secret','POST',{candidate:token})!==true)return new Response('Unauthorized',{status:401});
+  const body=await req.json().catch(()=>({}));
+  const sourceKeys=body.source?[body.source]:Object.keys(SOURCES);
+  if(sourceKeys.some(k=>!Object.hasOwn(SOURCES,k)))return new Response('Unknown source',{status:400});
+  const reports=await Promise.all(sourceKeys.map(async k=>{
+   const [source]=await db('radar_sources?enabled=eq.true&adapter=eq.'+k+'&select=id,adapter');
+   if(!source)return {source:k,status:'disabled'};
+   return await collect(source,sourceReader(k),db);
+  }));
+  return Response.json({reports},{status:reports.some(r=>r.status==='error')?502:200});
+ }catch(e){console.error('collector failure',String(e));return Response.json({error:'Collector failed; inspect server logs'},{status:500});}
 });

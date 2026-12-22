@@ -1,0 +1,27 @@
+name: Event collection health
+on:
+  schedule:
+    - cron: '19 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/functions/radar-collector/**'
+      - 'tests/collector/**'
+      - 'scripts/check-collector-health.mjs'
+      - '.github/workflows/collector-health.yml'
+permissions:
+  contents: read
+concurrency:
+  group: collector-health
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Test ingestion rules
+        run: node --test tests/collector/core.test.mjs
+      - name: Check live scheduled collection
+        run: node scripts/check-collector-health.mjs

@@ -57,5 +57,14 @@ npx eas-cli@latest build --platform ios --profile production
 ```
 Pokud EAS nemá pro aplikaci podpis, nechte jej po přihlášení k Apple Developer vytvořit nebo použít odpovídající certifikát a provisioning profile. Existující certifikáty neodvolávejte kvůli této chybě. Po úspěšném sestavení použijte `npx eas-cli@latest submit --platform ios --profile production` a vyberte právě vytvořený build. Po zpracování v App Store Connect jej přiřaďte interní skupině TestFlight. Teprve poté ověřte instalaci, povolenou i zamítnutou GPS, ruční lokalitu, profil dítěte a uložení akce po restartu.
 
+## Automatický sběr akcí
+
+Od 22. 12. 2026 běží na Supabase automatický sběr a publikace z DDM,
+městského XML kalendáře, Muzea Jindřichohradecka a planetária. Každý zdroj se
+kontroluje po dvou hodinách. Neúplná data se nezveřejní, import řeší duplicity,
+zrušení a stažení zastaralých nabídek. [Provozní popis](docs/automatic-collection.md)
+a [ověření nasazení](docs/collector-verification-2026-12-22.md). Starší pilotní
+skript níže je jednorázový nástroj; pravidelný sběr zajišťuje Edge Function.
+
 ## Obsah pilotu
 Městský [export](https://www.jh.cz/xmlevents) poskytuje místní časy bez offsetu. `scripts/jh-pilot.py` připravuje kontrolovaný vstup pro pilot a převádí časy přes Europe/Prague včetně letního času. Skript vypisuje JSON, nic nezapisuje. Chybějící cena a věk zůstávají neuvedené; záznamy bez ověřených souřadnic v Jindřichově Hradci používají přibližnou vzdálenost, nikoli fiktivní špendlík na mapě. Jednorázový pilotní import není automatický sběr. Obrázky se nepřebírají bez ověřených podmínek.

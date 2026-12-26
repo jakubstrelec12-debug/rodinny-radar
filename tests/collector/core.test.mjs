@@ -115,3 +115,38 @@ test('Source failure is logged and never reported as a successful refresh',async
  assert.equal(r.status,'error');assert.equal(calls.some(c=>c.path==='rpc/radar_collector_publish'),false);
  assert.equal(calls.at(-1).body.result.status,'error');
 });
+
+const ddmEmptyIndex=`<h2>Připravované akce</h2>
+<p>Počet nalezených akcí: <span id="filter-count">0</span></p>
+<div id="filter-not-found" class="d-none"><p>Nebyla nalezena žádná akce.</p></div>`;
+async function ddmRun(index,detail=async()=>{throw Error('HTTP 503');}){
+ const calls=[];
+ const db=async(path,method,body)=>{
+  calls.push({path,body});
+  if(path==='rpc/radar_collector_start')return 'run';
+  if(path.startsWith('radar_event_origins'))return [];
+ };
+ const result=await collect({id:'s',adapter:'ddm'},
+  async u=>u==='https://www.ddmjh.cz/akce'?index:detail(u),db,new Date('2026-12-26'));
+ return {result,calls};
+}
+test('DDM empty holiday list has nested zero and no filterable cards',async()=>{
+ const {result,calls}=await ddmRun(ddmEmptyIndex);
+ assert.equal(result.status,'success');assert.equal(result.discovered,0);
+ assert.deepEqual(result.errors,[]);
+ assert.equal(calls.some(c=>c.path==='rpc/radar_collector_publish'),false);
+});
+test('DDM zero counter does not hide a changed event link template',async()=>{
+ const {result}=await ddmRun(ddmEmptyIndex+'<div data-filter-item><a href="/new-path">Event</a></div>');
+ assert.equal(result.status,'error');
+});
+test('DDM incomplete list or nonzero count does not look like a verified empty list',async()=>{
+ for(const index of [ddmEmptyIndex.replace('filter-not-found','other'),ddmEmptyIndex.replace('>0<','>2<')]){
+  assert.equal((await ddmRun(index)).result.status,'error');
+ }
+});
+test('DDM failing detail stays an error even with the initial zero counter',async()=>{
+ const {result}=await ddmRun(ddmEmptyIndex+'<div data-filter-item><a href="'+url+'">Event</a></div>');
+ assert.equal(result.status,'error');assert.equal(result.discovered,1);
+ assert.equal(result.errors[0].url,url);
+});

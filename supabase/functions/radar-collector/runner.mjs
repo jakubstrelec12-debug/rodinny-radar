@@ -1,4 +1,4 @@
-import {SOURCES,hrefs,parseDDM,parseCityFeed,parseMuseum,parseMuseumDetail,parsePlanetarium,validate} from './core.mjs';
+import {SOURCES,hrefs,parseDDM,parseCityFeed,parseMuseum,parseMuseumDetail,parsePlanetarium,validate,text} from './core.mjs';
 
 export async function collect(source,get,db,now=new Date()) {
  const run=await db('rpc/radar_collector_start','POST',{source:source.id});
@@ -56,7 +56,13 @@ export async function collect(source,get,db,now=new Date()) {
    try {if(validate(candidate,now)){valid.push(candidate);seen.add(candidate.source_url);}else result.skipped++;}catch(e){reject(candidate.source_url,e);}
   }
   const unique=[...new Map(valid.map(c=>[c.source_url,c])).values()];
-  if(!result.discovered&&!unique.length&&!(source.adapter==='ddm'&&/Počet nalezených akcí:\s*0/.test(index)))reject(config.url,'No source records found; check changed template');
+  // DDM's initial counter is zero even when cards exist. Accept an empty list
+  // only with the known empty-state template and no filterable event cards.
+  const ddmEmpty=source.adapter==='ddm'&&
+   /id=["']filter-count["']/i.test(index)&&/id=["']filter-not-found["']/i.test(index)&&
+   /Počet nalezených akcí:\s*0\b/.test(text(index))&&
+   !/<[^>]*\sdata-filter-item(?:\s|=|>)/i.test(index);
+  if(!result.discovered&&!unique.length&&!ddmEmpty)reject(config.url,'No source records found; check changed template');
   for(const candidate of unique){
    try {
     const saved=await db('rpc/radar_collector_publish','POST',{source:source.id,candidate});
